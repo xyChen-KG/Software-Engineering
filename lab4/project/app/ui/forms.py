@@ -163,12 +163,13 @@ class FormDialog(QDialog):
             self.accept()
 
 
-def ledger_fields(form, data):
+def ledger_fields(form, data, *, changed_only=False):
     """创建页与设置对话框共用同一套输入和金额校验。"""
+    initial = {"name": data.get("name", ""), "budget_cents": data.get("budget_cents")}
     name = field("例如 秋日野餐", "ledgerName", 100)
-    name.setText(data.get("name", ""))
+    name.setText(initial["name"])
     budget = field("可留空，按元填写", "ledgerBudget", 24)
-    budget.setText(amount_text(data.get("budget_cents")))
+    budget.setText(amount_text(initial["budget_cents"]))
     form.addRow("账本名称", name)
     form.addRow("预算（元）", budget)
 
@@ -176,20 +177,23 @@ def ledger_fields(form, data):
         title = name.text().strip()
         if not title:
             raise ValueError("请输入账本名称。")
-        return {"name": title, "budget_cents": budget_cents(budget.text())}
+        settings = {"name": title, "budget_cents": budget_cents(budget.text())}
+        if changed_only:
+            return {key: value for key, value in settings.items() if value != initial[key]}
+        return settings
 
     return collect
 
 
 def ledger_form(parent: QWidget, ledger: dict) -> dict | None:
-    """编辑已有账本。"""
+    """只提交有实际变化的设置，避免旧表单回写其他字段。"""
     form = QFormLayout()
-    collect = ledger_fields(form, ledger)
+    collect = ledger_fields(form, ledger, changed_only=True)
     dialog = FormDialog(parent, "账本设置", "保存", collect)
     dialog.fields.addRow(form)
     result = dialog.payload if dialog.exec() else None
     dialog.deleteLater()
-    return result
+    return result or None
 
 
 def role_form(parent: QWidget, *, current: str | None = None) -> dict | None:

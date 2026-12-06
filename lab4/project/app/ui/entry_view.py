@@ -375,6 +375,8 @@ class EntryEditor(QWidget):
         self.date = QDateEdit()
         self.date.setCalendarPopup(True)
         self.date.setDisplayFormat("yyyy-MM-dd")
+        # 与后端的 date 范围一致，避免旧记录的日期被控件调整。
+        self.date.setDateRange(QDate(1, 1, 1), QDate(9999, 12, 31))
         self.date.setDate(QDate.fromString(content["business_date"], "yyyy-MM-dd")
                           if content else QDate.currentDate())
         self.payer = QComboBox()
