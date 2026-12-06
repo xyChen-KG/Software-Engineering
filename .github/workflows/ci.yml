@@ -1,0 +1,34 @@
+name: Lab 4 Tests
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lab4/project
+
+    steps:
+      - name: 下载仓库代码
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 配置 uv 和 Python
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.6"
+          python-version: "3.12"
+          require-checksums: true
+
+      - name: 安装锁定的依赖
+        run: uv sync --locked
+
+      - name: 运行测试
+        run: make test
